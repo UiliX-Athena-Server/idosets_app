@@ -28,7 +28,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     db.init_app(app)
     # Migrates an old database and/or creates a missing one, once, under a
     # lock shared by every process (see app/startup.py).
-    prepare_database(app)
+    # prepare_database(app)
 
     def spa(**_):
         return render_template("index.html")

@@ -15,8 +15,9 @@ export function describeLog(log, set, units) {
 /**
  * One set while doing a workout.
  *
- * props: set, index, units, open, finished, copying,
- *        onOpen(), onClose(), onLog(values), onUndo(), onCopy()
+ * props: set, index, units, open, finished,
+ *        above (the log of the set above in this exercise, if any),
+ *        onOpen(), onClose(), onLog(values), onUndo()
  */
 export default function SetCard(props) {
   const [draft, setDraft] = createStore({ reps: '', weight: '', duration: 0 })
@@ -76,12 +77,6 @@ export default function SetCard(props) {
 
         <div class="flex shrink-0 gap-2">
           <Show when={!props.finished}>
-            <IconButton
-              icon="content_copy"
-              label="Add another set like this"
-              busy={props.copying}
-              onClick={() => props.onCopy()}
-            />
             <Show
               when={done()}
               fallback={
@@ -166,10 +161,19 @@ export default function SetCard(props) {
             />
           </Show>
 
-          <Show when={previous()}>
-            <button type="button" class="link-button self-start" onClick={() => fill(previous())}>
-              <Icon name="history" class="text-base" /> Use last time's numbers
-            </button>
+          <Show when={props.above || previous()}>
+            <div class="flex flex-wrap gap-x-4 gap-y-2">
+              <Show when={props.above}>
+                <button type="button" class="link-button self-start" onClick={() => fill(props.above)}>
+                  <Icon name="content_copy" class="text-base" /> Use set above's numbers
+                </button>
+              </Show>
+              <Show when={previous()}>
+                <button type="button" class="link-button self-start" onClick={() => fill(previous())}>
+                  <Icon name="history" class="text-base" /> Use last time's numbers
+                </button>
+              </Show>
+            </div>
           </Show>
 
           <div class="flex gap-3">

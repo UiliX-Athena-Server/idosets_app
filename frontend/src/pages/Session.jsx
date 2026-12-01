@@ -29,7 +29,6 @@ export default function Session() {
     units: 'kgs',
   })
   const [openSet, setOpenSet] = createSignal(null)
-  const [copying, setCopying] = createSignal(null)
   const [offline, setOffline] = createSignal(false)
   const [finish, setFinish] = createSignal('idle') // idle | confirm | saving | error
   const [finishError, setFinishError] = createSignal('')
@@ -192,25 +191,6 @@ export default function Session() {
     }
   }
 
-  async function copySet(exercise, set) {
-    setCopying(set.set_id)
-    try {
-      const data = await api.post(
-        `/workouts/${params.workout_id}/exercises/${exercise.exercise_id}/sets/${set.set_id}/copy`,
-      )
-      setPage((p) => {
-        const target = p.exercises.find((e) => e.exercise_id === exercise.exercise_id)
-        const index = target.sets.findIndex((s) => s.set_id === set.set_id)
-        target.sets.splice(index + 1, 0, { ...data.set, set_log: null, previous_log: null })
-      })
-      app.notify('Added another set. It will be in this workout from now on.', 'success', 3500)
-    } catch (err) {
-      app.notify(err.message, 'error')
-    } finally {
-      setCopying(null)
-    }
-  }
-
   function scrollToNext(setId) {
     const all = page.exercises.flatMap((e) => e.sets)
     const index = all.findIndex((s) => s.set_id === setId)
@@ -305,12 +285,11 @@ export default function Session() {
                         units={page.units}
                         open={openSet() === set.set_id}
                         finished={false}
-                        copying={copying() === set.set_id}
+                        above={exercise.sets[index() - 1]?.set_log}
                         onOpen={() => setOpenSet(set.set_id)}
                         onClose={() => setOpenSet(null)}
                         onLog={(values) => logSet(set.set_id, values)}
                         onUndo={() => undoSet(set.set_id)}
-                        onCopy={() => copySet(exercise, set)}
                       />
                     )}
                   </For>

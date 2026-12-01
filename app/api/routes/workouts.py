@@ -104,6 +104,8 @@ def include(bp: ImpBlueprint):
 
         limit = request.args.get("limit", default=30, type=int)
         limit = max(1, min(limit, 500))
+        sessions_limit = request.args.get("sessions", default=20, type=int)
+        sessions_limit = max(1, min(sessions_limit, 200))
         unit = units()
 
         exercises = [
@@ -113,6 +115,17 @@ def include(bp: ImpBlueprint):
                     log.to_dict(unit)
                     for log in SetLogs.recent_for_exercise(
                         aid, exercise.exercise_id, limit
+                    )
+                ],
+                "sessions": [
+                    {
+                        "workout_session_id": session.workout_session_id,
+                        "finished": dates.iso(session.finished),
+                        "finished_display": dates.display(session.finished),
+                        "logs": [log.to_dict(unit) for log in logs],
+                    }
+                    for session, logs in SetLogs.sessions_for_exercise(
+                        aid, exercise.exercise_id, sessions_limit
                     )
                 ],
             }

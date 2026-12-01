@@ -170,6 +170,58 @@ class SetLogs(db.Model):
         return logs
 
     @classmethod
+    def sessions_for_exercise(
+        cls, account_id: int, exercise_id: int, limit: int
+    ) -> list[tuple["WorkoutSessions", list["SetLogs"]]]:
+        """
+        The newest ``limit`` finished sessions that logged this exercise,
+        oldest first, each with its logs in the order the sets are done.
+        """
+        from app.models.sets import Sets
+        from app.models.workout_sessions import WorkoutSessions
+
+        sessions = list(
+            db.session.execute(
+                select(WorkoutSessions)
+                .where(
+                    WorkoutSessions.account_id == account_id,
+                    WorkoutSessions.is_finished.is_(True),
+                    WorkoutSessions.workout_session_id.in_(
+                        select(cls.workout_session_id).where(
+                            cls.account_id == account_id,
+                            cls.exercise_id == exercise_id,
+                        )
+                    ),
+                )
+                .order_by(
+                    WorkoutSessions.finished.desc(),
+                    WorkoutSessions.workout_session_id.desc(),
+                )
+                .limit(limit)
+            ).scalars()
+        )
+        sessions.reverse()
+        if not sessions:
+            return []
+
+        rows = db.session.execute(
+            select(cls)
+            .outerjoin(Sets, Sets.set_id == cls.set_id)
+            .where(
+                cls.account_id == account_id,
+                cls.exercise_id == exercise_id,
+                cls.workout_session_id.in_(
+                    [s.workout_session_id for s in sessions]
+                ),
+            )
+            .order_by(Sets.order.is_(None), Sets.order, cls.set_log_id)
+        ).scalars()
+        by_session: dict[int, list[SetLogs]] = {}
+        for log in rows:
+            by_session.setdefault(log.workout_session_id, []).append(log)
+        return [(s, by_session.get(s.workout_session_id, [])) for s in sessions]
+
+    @classmethod
     def count_for_session(cls, workout_session_id: int) -> int:
         return db.session.execute(
             select(func.count(cls.set_log_id)).where(

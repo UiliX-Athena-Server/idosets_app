@@ -196,6 +196,43 @@ def test_logs_are_the_most_recent_ones(client, logged_in):
     assert [log["reps"] for log in logs] == [3, 4, 5]
 
 
+def test_logs_grouped_by_session(client, logged_in):
+    wid, eid, reps_set, timed_set = build_workout(client)
+    for reps in range(1, 5):
+        sid = client.post(f"/api/workouts/{wid}/sessions").json[
+            "workout_session"
+        ]["workout_session_id"]
+        client.post(
+            f"/api/workouts/{wid}/sessions/{sid}/finish",
+            json={
+                "logs": [
+                    {"set_id": timed_set, "duration": 30},
+                    {"set_id": reps_set, "reps": reps, "weight": 50},
+                ]
+            },
+        )
+    # An unfinished session is not progress yet.
+    open_sid = client.post(f"/api/workouts/{wid}/sessions").json[
+        "workout_session"
+    ]["workout_session_id"]
+    client.put(
+        f"/api/workouts/{wid}/sessions/{open_sid}/sets/{reps_set}/log",
+        json={"reps": 99},
+    )
+
+    sessions = client.get(f"/api/workouts/{wid}/logs?sessions=3").json[
+        "exercises"
+    ][0]["sessions"]
+    assert len(sessions) == 3
+    assert all(s["finished_display"] for s in sessions)
+    # Oldest first, and sets in workout order (reps set, then timed set).
+    assert [s["logs"][0]["reps"] for s in sessions] == [2, 3, 4]
+    assert [log["set_id"] for log in sessions[0]["logs"]] == [
+        reps_set,
+        timed_set,
+    ]
+
+
 def test_units_are_respected(client, logged_in):
     wid, eid, reps_set, _ = build_workout(client)
     settings = client.post("/api/settings", json={"units": "lbs"}).json

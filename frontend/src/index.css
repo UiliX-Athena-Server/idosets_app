@@ -25,6 +25,10 @@
   --warn: rgba(234, 179, 8, 0.18);
   --warn-border: rgba(234, 179, 8, 0.45);
   --accent: rgb(125, 211, 252);
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
 }
 
 [data-theme='light'] {
@@ -49,6 +53,10 @@
   --warn: rgba(234, 179, 8, 0.15);
   --warn-border: rgba(202, 138, 4, 0.5);
   --accent: rgb(3, 105, 161);
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
 }
 
 /* ---- Base -------------------------------------------------------------- */
@@ -369,10 +377,30 @@
   /* -- charts -- */
 
   .chart {
-    @apply flex flex-col gap-2;
+    @apply flex flex-col gap-3;
   }
   .chart-canvas {
     @apply relative h-56;
+  }
+  .session-table summary {
+    @apply cursor-pointer text-sm font-semibold;
+    color: var(--text-muted);
+  }
+  .session-table table {
+    @apply mt-3 w-full text-sm;
+    border-collapse: collapse;
+  }
+  .session-table th {
+    @apply py-2 pr-4 text-left text-xs font-semibold whitespace-nowrap;
+    color: var(--text-muted);
+  }
+  .session-table td {
+    @apply py-2.5 pr-4 align-top;
+    border-top: 1px solid var(--border);
+  }
+  .session-table td:first-child,
+  .session-table td.text-right {
+    @apply whitespace-nowrap;
   }
 
   /* -- toasts -- */
